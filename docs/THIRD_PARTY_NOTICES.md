@@ -135,3 +135,5 @@ Spanish and Basque, without cropping or changing its proportions.
 The university logo and marks retain their own terms and are excluded from the
 project's Apache-2.0 and CC-BY-4.0 grants. The image is bundled for offline display;
 the application does not fetch branding images from external services at startup.
+
+`resources/images/help.png` is the help toolbar icon supplied for this project.

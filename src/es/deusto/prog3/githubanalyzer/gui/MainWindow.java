@@ -114,6 +114,7 @@ public class MainWindow extends JFrame {
 	private final java.util.Set<String> failedDownloads = new java.util.HashSet<>();
 	private JButton btnConfig = toolbarButton("config.png", "Config");
 	private JButton btnAuthorship = toolbarButton("user-settings.png", "Manage authorship");
+	private final JButton btnHelp = toolbarButton("help.png", "Help");
 	private JButton btnUniversity;
 
 	private Map<String, RepoStats> repoStatsMap = new HashMap<>();
@@ -361,10 +362,7 @@ public class MainWindow extends JFrame {
 		lblLinesChanged = new JLabel("• Java churn (added+deleted):");
 		lblExternalRefs = new JLabel("• External refs:");
 		lblBranches = new JLabel("• Branches:");
-		lblURL = new JLabel("• Open repository:");
-		lblURL.setFont(lblURL.getFont().deriveFont(Map.of(
-				java.awt.font.TextAttribute.UNDERLINE, java.awt.font.TextAttribute.UNDERLINE_ON,
-				java.awt.font.TextAttribute.POSTURE, java.awt.font.TextAttribute.POSTURE_OBLIQUE)));
+		lblURL = new JLabel("Open repository:");
 		lblTeamSize = new JLabel("• Team size:");
 		lblContributors = new JLabel("• Contributors:");
 		lblAuthors = new JLabel("• Author identities:");
@@ -452,7 +450,11 @@ public class MainWindow extends JFrame {
 		panelDetails.add(lblAuthors);
 		panelDetails.add(lblExternalRefs);
 		panelDetails.add(lblBranches);
-		panelDetails.add(lblURL);
+		JPanel repositoryLink = new JPanel(new BorderLayout());
+		repositoryLink.setOpaque(false);
+		repositoryLink.add(new JLabel("• "), BorderLayout.WEST);
+		repositoryLink.add(lblURL, BorderLayout.CENTER);
+		panelDetails.add(repositoryLink);
 
 		JScrollPane usersJScrollPane = new JScrollPane(jTableUserStats);
 		usersJScrollPane.setBorder(new TitledBorder("People (authors / contributors) [all branches]"));
@@ -500,6 +502,9 @@ public class MainWindow extends JFrame {
 		btnConfig.addActionListener(event -> showConfigDialog());
 		btnAuthorship.setToolTipText("Manage authorship");
 		btnAuthorship.addActionListener(event -> discoverAuthorship());
+		btnHelp.setToolTipText("Help (README on GitHub)");
+		btnHelp.addActionListener(event -> openInBrowser(
+				"https://github.com/rcarball/github-analyzer/blob/master/README.md"));
 
 		btnRefresh.setToolTipText("Refresh all from GitHub");
 		btnRefresh.addActionListener(event -> refreshRepositories(null));
@@ -520,7 +525,7 @@ public class MainWindow extends JFrame {
 		bottomPanel.add(lblFooter, BorderLayout.EAST);
 
 		JPanel topButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 5));
-		for (JButton button : List.of(btnRefreshPending, btnRefresh, btnAuthorship, btnConfig)) {
+		for (JButton button : List.of(btnRefreshPending, btnRefresh, btnAuthorship, btnConfig, btnHelp)) {
 			topButtons.add(button);
 		}
 		btnUniversity = universityButton();
@@ -916,6 +921,7 @@ public class MainWindow extends JFrame {
 			// 3) Color coding + short tooltip
 			RepoStats repo = (selectedRepo == null) ? null : repoStatsMap.get(selectedRepo);
 			Color contributionColor = null;
+			List<AlertFlag> nameAlerts = List.of();
 
 			if (repo != null && row >= 0) {
 				int modelRow = table.convertRowIndexToModel(row);
@@ -926,9 +932,10 @@ public class MainWindow extends JFrame {
 
 					// Apply the same contribution color to all cells in the row.
 					contributionColor = it.badge.color;
-					if (column == 0) {
+					if (table.convertColumnIndexToModel(column) == 0) {
 						label.setIcon(it.badge.icon());
 						label.setIconTextGap(6);
+						nameAlerts = it.flags;
 					}
 
 					// Tooltip for all columns
@@ -953,12 +960,12 @@ public class MainWindow extends JFrame {
 				label.setToolTipText(null);
 			}
 
-			return label;
+			return nameAlerts.isEmpty() ? label : nameWithAlerts(label, nameAlerts);
 		};
 
 		// Header tooltips
 		final String[] headerTooltips = new String[] {
-				"GitHub login when available; otherwise derived from commit author info. Icon = main contribution indicator.",
+				"GitHub login when available; otherwise derived from commit author info. Leading icon = contribution; icon after the name = AI/paste-like pattern alert.",
 				"Java lines added (sum over non-merge commits).", "Java lines deleted (sum over non-merge commits).",
 				"Java churn = added + deleted (sum over non-merge commits).", "User share of repository Java churn.",
 				"Distinct .java files modified by the user.", "Non-merge commits that touched at least one .java file.",
@@ -1007,7 +1014,7 @@ public class MainWindow extends JFrame {
 			return result;
 		};
 
-		// Keep a small vertical margin around the uniformly scaled 24 px icons.
+		// Keep a small vertical margin around the uniformly scaled 28 px icons.
 		jTableUserStats.setRowHeight(ICON_SIZE + 4);
 		jTableUserStats.setShowGrid(false);
 		jTableUserStats.getTableHeader().setReorderingAllowed(false);
@@ -1059,6 +1066,33 @@ public class MainWindow extends JFrame {
 					setStatusText(" ");
 			}
 		});
+	}
+
+	private static JComponent nameWithAlerts(JLabel name, List<AlertFlag> flags) {
+		JPanel cell = new JPanel();
+		cell.setLayout(new javax.swing.BoxLayout(cell, javax.swing.BoxLayout.X_AXIS));
+		cell.setBackground(name.getBackground());
+		cell.setToolTipText(name.getToolTipText());
+		Dimension preferred = name.getPreferredSize();
+		name.setMinimumSize(new Dimension(0, preferred.height));
+		name.setMaximumSize(preferred);
+		name.setAlignmentY(Component.CENTER_ALIGNMENT);
+		cell.add(name);
+		for (AlertFlag flag : flags) {
+			ImageIcon icon = flag.icon();
+			if (icon == null)
+				continue;
+			JLabel alert = new JLabel(icon);
+			alert.setToolTipText(flag.shortText());
+			alert.getAccessibleContext().setAccessibleName(flag.shortText());
+			alert.setMinimumSize(alert.getPreferredSize());
+			alert.setMaximumSize(alert.getPreferredSize());
+			alert.setAlignmentY(Component.CENTER_ALIGNMENT);
+			cell.add(javax.swing.Box.createHorizontalStrut(6));
+			cell.add(alert);
+		}
+		cell.add(javax.swing.Box.createHorizontalGlue());
+		return cell;
 	}
 
 	private void loadRepoStats(RepoStats repoStats) {
@@ -1161,7 +1195,8 @@ public class MainWindow extends JFrame {
 			lblLinesChanged.setText("• Java churn (added+deleted):");
 			lblExternalRefs.setText("• External refs:");
 			lblBranches.setText("• Branches:");
-			lblURL.setText("• URL:");
+			lblURL.setText("URL:");
+			lblURL.setFont(lblCommits.getFont());
 			lblURL.setForeground(lblCommits.getForeground());
 			lblURL.setToolTipText("Left-click to open in your browser; right-click to copy the URL.");
 
@@ -1171,7 +1206,10 @@ public class MainWindow extends JFrame {
 	}
 
 	private void updateRepositoryLink(RepoStats repo) {
-		lblURL.setText("• " + repositoryDisplayName(repo));
+		lblURL.setText(repositoryDisplayName(repo));
+		lblURL.setFont(lblCommits.getFont().deriveFont(Map.of(
+				java.awt.font.TextAttribute.UNDERLINE, java.awt.font.TextAttribute.UNDERLINE_ON,
+				java.awt.font.TextAttribute.POSTURE, java.awt.font.TextAttribute.POSTURE_OBLIQUE)));
 		lblURL.setForeground(Color.BLUE);
 		lblURL.setToolTipText(repo.getUrl() == null
 				? "Left-click to open in your browser; right-click to copy the URL."
