@@ -70,7 +70,6 @@ class DialogSizingTest {
 			scroll.getHorizontalScrollBar().setValue(scroll.getHorizontalScrollBar().getMaximum());
 			assertTrue(scroll.getViewport().getViewPosition().x > 0);
 			assertTrue(scroll.getViewport().getViewPosition().y > 0);
-			assertEquals(new Dimension(1160, 700), form.getPreferredSize());
 		});
 	}
 

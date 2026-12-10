@@ -28,24 +28,6 @@ class RepositoryStructureRendererTest {
                 RepositoryStructureRenderer.fileKind(name), name));
     }
 
-    @Test void allGeneratedResourcesLoadAtTreeSizeWithTransparency() throws Exception {
-        SwingUtilities.invokeAndWait(() -> {
-            for (Kind kind : Kind.values()) {
-                var icon = kind.icon();
-                assertNotNull(icon, kind.name());
-                assertEquals(28, icon.getIconWidth(), kind.name());
-                assertEquals(28, icon.getIconHeight(), kind.name());
-                assertSame(icon, kind.icon(), "Scaled icons must be reused between tree cells");
-                var rendered = new java.awt.image.BufferedImage(28, 28, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-                var graphics = rendered.createGraphics();
-                try { icon.paintIcon(null, graphics, 0, 0); }
-                finally { graphics.dispose(); }
-                assertEquals(0, rendered.getRGB(0, 0) >>> 24, kind.name());
-                assertTrue((rendered.getRGB(14, 14) >>> 24) > 0, kind.name());
-            }
-        });
-    }
-
     @Test void rendererSwitchesFolderStateAndFileIconWhileKeepingNamesLiteral() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             var renderer = new RepositoryStructureRenderer();

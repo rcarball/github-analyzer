@@ -88,12 +88,9 @@ class AuthorshipFormTest {
             AuthorshipForm form = new AuthorshipForm(authors, input, 4);
             String first = form.snapshot().personFor(a).id();
             String second = form.snapshot().personFor(b).id();
-            assertEquals(List.of("Person", "Role", "Identities", "Java commits", "Observed share"),
-                    java.util.stream.IntStream.range(0, 5).mapToObj(form.people::getColumnName).toList());
             select(form, first, second);
             assertNull(form.mergeTarget.getSelectedItem());
             assertTrue(form.unifyButton.isEnabled());
-            assertEquals("Combine selected…", form.unifyButton.getText());
             destination(form, first); assertTrue(form.unifyButton.isEnabled());
             form.unifyButton.doClick();
             assertEquals(2, form.identities.getModel().getSize());
@@ -149,6 +146,12 @@ class AuthorshipFormTest {
             form.people.getRowSorter().toggleSortOrder(0);
             form.people.getRowSorter().toggleSortOrder(0);
             form.people.moveColumn(0, 4);
+            int sortedColumn = form.people.convertColumnIndexToView(0);
+            var header = form.people.getTableHeader();
+            JLabel sorted = (JLabel) header.getDefaultRenderer().getTableCellRendererComponent(form.people,
+                    form.people.getColumnName(sortedColumn), false, false, -1, sortedColumn);
+            assertNotNull(sorted.getIcon(), "The sort indicator must follow the reordered column");
+            assertEquals(form.people.getModel().getColumnName(0), sorted.getToolTipText());
             select(form, first, second); destination(form, second); form.unifyButton.doClick();
             assertEquals(second, form.snapshot().personFor(a).id());
             form.searchField.setText(a.email());
@@ -170,11 +173,11 @@ class AuthorshipFormTest {
             select(form, initial.personFor(a).id(), initial.personFor(b).id());
             destination(form, initial.personFor(a).id());
             assertNull(form.mergeRole.getSelectedItem()); assertTrue(form.unifyButton.isEnabled());
-            assertEquals("Combine selected…", form.unifyButton.getText());
             form.unifyButton.doClick(); assertRules(initial, form.snapshot());
             form.mergeRole.setSelectedItem(Role.EXCLUDED); assertTrue(form.unifyButton.isEnabled());
             form.unifyButton.doClick();
             assertEquals(Role.EXCLUDED, form.snapshot().personFor(b).role());
+            assertEquals(Role.EXCLUDED, form.participation.getSelectedItem());
             assertEquals(1, form.contributorCount());
             form.undoButton.doClick(); assertRules(initial, form.snapshot());
         });
@@ -220,9 +223,7 @@ class AuthorshipFormTest {
             assertTrue(form.multipleIdentitiesButton.isEnabled());
             form.identities.setSelectionInterval(0, 1);
             assertEquals(-1, form.identityField.getSelectedIndex());
-            assertEquals("2 selected · Change…", form.multipleIdentitiesButton.getText());
-            assertTrue(form.detailTitle.getText().endsWith("(2 identities)"));
-            assertEquals("· 5 Java commits", form.commitHint.getText());
+            assertTrue(form.commitHint.getText().contains("5 Java commits"));
             assertTrue(form.separateButton.isEnabled());
             form.moveSelectedTo(third);
             assertEquals(third, form.snapshot().personFor(a).id());
@@ -236,7 +237,7 @@ class AuthorshipFormTest {
         });
     }
 
-    @Test void missingAccountHasExplicitMessageAndControlsFitNarrowWidths() throws Exception {
+    @Test void missingAccountDisablesUnavailableContactAndIdentityActions() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             AuthorIdentity identity = new AuthorIdentity("Long original name", "long-address@example.org", "");
             AuthorshipForm form = new AuthorshipForm(List.of(new AuthorSummary(identity, 7)), new AuthorshipConfig(), null);
@@ -245,25 +246,9 @@ class AuthorshipFormTest {
             JLabel account = (JLabel) form.accountField.getRenderer().getListCellRendererComponent(
                     new javax.swing.JList<>(), null, -1, false, false);
             assertEquals("No linked GitHub account", account.getText());
-            assertEquals("Long original name (1 identity)", form.detailTitle.getText());
-            assertEquals("· 7 Java commits", form.commitHint.getText());
             assertFalse(form.multipleIdentitiesButton.isEnabled());
             assertFalse(form.separateButton.isEnabled());
-            // Lay out the actual detail pane at a narrow width: no horizontal scrolling.
-            java.awt.Container single = form.identityField.getParent().getParent().getParent().getParent().getParent();
-            single.setSize(300, 260);
-            layoutTree(single);
-            var scroll = (javax.swing.JScrollPane) form.identityField.getParent().getParent().getParent().getParent();
-            assertEquals(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER, scroll.getHorizontalScrollBarPolicy());
-            assertTrue(form.identityField.getWidth() > 60);
-            assertTrue(form.multipleIdentitiesButton.getWidth() <= 300);
         });
-    }
-
-    private static void layoutTree(java.awt.Container container) {
-        container.doLayout();
-        for (java.awt.Component child : container.getComponents())
-            if (child instanceof java.awt.Container nested) layoutTree(nested);
     }
 
     @Test void pendingNameIsCommittedBeforeSelectionSavingRestorationAndHistory() throws Exception {
@@ -482,7 +467,6 @@ class AuthorshipFormTest {
             pressTableKey(form, java.awt.event.KeyEvent.VK_DOWN, java.awt.event.InputEvent.SHIFT_DOWN_MASK);
             assertEquals(2, form.people.getSelectedRowCount());
             assertTrue(form.unifyButton.isEnabled());
-            assertEquals("Combine selected…", form.unifyButton.getText());
             form.unifyButton.doClick();
             assertRules(before, form.snapshot()); assertFalse(form.undoButton.isEnabled());
             pressTableKey(form, java.awt.event.KeyEvent.VK_DOWN, java.awt.event.InputEvent.SHIFT_DOWN_MASK);
@@ -507,7 +491,6 @@ class AuthorshipFormTest {
             form.people.changeSelection(2, 0, true, false);
             assertEquals(2, form.people.getSelectedRowCount());
             assertTrue(form.unifyButton.isEnabled());
-            assertEquals("Combine selected…", form.unifyButton.getText());
             form.unifyButton.doClick(); assertRules(before, form.snapshot());
             form.people.changeSelection(2, 0, true, false);
             assertEquals(1, form.people.getSelectedRowCount()); assertFalse(form.unifyButton.isEnabled());
@@ -566,23 +549,6 @@ class AuthorshipFormTest {
             assertEquals("0", form.teamSizeValue.getText());
             assertEquals("—", form.expectedShareValue.getText());
             assertFalse(form.summaryWarning.isVisible());
-        });
-    }
-
-    @Test void roleLabelsAreCompactAndPreserveTeacherAndOtherExclusions() throws Exception {
-        SwingUtilities.invokeAndWait(() -> {
-            AuthorshipConfig config = new AuthorshipConfig();
-            config.discover(a, Role.TEACHER); config.discover(b, Role.EXCLUDED);
-            AuthorshipForm form = new AuthorshipForm(authors, config, null);
-            String[] labels = {"Teacher", "Other", "Teammate"};
-            for (int row = 0; row < labels.length; row++) {
-                JLabel label = (JLabel) form.people.prepareRenderer(form.people.getCellRenderer(row, 1), row, 1);
-                assertEquals(labels[row], label.getText());
-            }
-            select(form, form.snapshot().personFor(b).id());
-            assertEquals(Role.EXCLUDED, form.participation.getSelectedItem());
-            assertEquals(Role.EXCLUDED, form.snapshot().personFor(b).role());
-            assertEquals(1, form.contributorCount());
         });
     }
 

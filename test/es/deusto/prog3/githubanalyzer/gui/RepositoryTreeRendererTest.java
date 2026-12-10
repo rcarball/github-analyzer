@@ -59,12 +59,14 @@ class RepositoryTreeRendererTest {
         });
     }
 
-    @Test void pendingUpdatesAreOrangeAndZeroCountsDoNotLeaveASuffixOrAStaleColor() throws Exception {
+    @Test void pendingUnknownAndFailedUpdatesDoNotLeaveStaleLabelsOrColors() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             var updates = new HashMap<String, UpdateStatus>();
             var failed = new HashSet<String>();
             var renderer = new RepositoryTreeRenderer(updates, failed);
             RepoStats repo = repo(); var tree = new JTree(); var node = new DefaultMutableTreeNode(repo);
+            renderer.getTreeCellRendererComponent(tree, node, false, false, true, 1, false);
+            assertEquals("repo", renderer.getText(), "No update check must not add a suffix");
             updates.put(repo.getUrl(), new UpdateStatus(7, true, null));
             renderer.getTreeCellRendererComponent(tree, node, false, false, true, 1, false);
             assertEquals("repo (7)", renderer.getText());
@@ -77,6 +79,11 @@ class RepositoryTreeRendererTest {
             renderer.getTreeCellRendererComponent(tree, node, false, false, true, 1, false);
             assertEquals("repo", renderer.getText());
             assertNotEquals(RepositoryTreeRenderer.PENDING, renderer.getForeground());
+            updates.put(repo.getUrl(), new UpdateStatus(-1, false, "Offline"));
+            renderer.getTreeCellRendererComponent(tree, node, false, false, true, 1, false);
+            assertTrue(renderer.getText().endsWith(" (?)"));
+            assertEquals(RepositoryTreeRenderer.PENDING, renderer.getForeground());
+            updates.clear();
             failed.add(repo.getUrl());
             renderer.getTreeCellRendererComponent(tree, node, false, false, true, 1, false);
             assertTrue(renderer.getText().contains("refresh failed"));
