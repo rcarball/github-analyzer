@@ -106,10 +106,9 @@ if original data cannot be read, the dialog asks for a new download. Close it wi
 See [collaborator integration](#collaborator-integration-how-it-works) for the
 step-by-step grouping workflow, its effect on metrics and how to reverse it.
 
-This checkout prepares **1.4.5**. Its [release notes](docs/releases/1.4.5.md)
-describe the offline repository structure browser, custom file and folder icons,
-actual default-branch labels and the stable three-column overview. Download
-published JARs and verification files from
+Version **1.4.6** adds browser-based README help, inline activity alerts and
+repository-link refinements. See the [release notes](docs/releases/1.4.6.md) for
+the changes and validation. Download published JARs and verification files from
 [GitHub Releases](https://github.com/rcarball/github-analyzer/releases).
 
 ---
@@ -200,9 +199,9 @@ both must appear in the test package.
 ### Option B — Runnable JAR (any OS)
 ```bash
 ./scripts/build-jar.sh          # Windows: scripts\build-jar.bat
-java -jar dist/github-analyzer-1.4.5.jar
+java -jar dist/github-analyzer-1.4.6.jar
 ```
-This builds a **self-contained** versioned JAR under `dist/` (currently `dist/github-analyzer-1.4.5.jar`): the application, the icons
+This builds a **self-contained** versioned JAR under `dist/` (currently `dist/github-analyzer-1.4.6.jar`): the application, the icons
 **and all third-party libraries are bundled inside** — no `lib/` folder is needed
 to run it. On first run, the app creates a `resources/` folder next to the JAR
 (`dist/resources/` when running the local build).
@@ -422,9 +421,9 @@ After merging the version change, tag the corresponding commit on `master`:
 ```bash
 git switch master
 git pull --ff-only origin master
-# Example for the next patch release, after updating metadata and notes to 1.4.5:
-git tag -a v1.4.5 -m "Release GitHub Analyzer 1.4.5"
-git push origin v1.4.5
+# Example for this release, after updating metadata and notes to 1.4.6:
+git tag -a v1.4.6 -m "Release GitHub Analyzer 1.4.6"
+git push origin v1.4.6
 ```
 
 The **Publish release** workflow checks that the tag matches `CITATION.cff` and
