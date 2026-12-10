@@ -215,14 +215,6 @@ public class MainWindowRefreshTest {
         assertEquals(5, updated.getTeamSize());
         assertEquals(4, stale.getTeamSize(), "Updating metadata must not mutate a prior view");
     }
-    @Test public void treeSuffixDisplaysPendingCommitCountAndUnknownChecks() {
-        assertEquals(" (12)", RepositoryTreeRenderer.pendingSuffix(new es.deusto.prog3.githubanalyzer.GitHubDataLoader.UpdateStatus(12, true, null)));
-        assertEquals("", RepositoryTreeRenderer.pendingSuffix(new es.deusto.prog3.githubanalyzer.GitHubDataLoader.UpdateStatus(0, false, null)));
-        assertEquals(" (changes pending)", RepositoryTreeRenderer.pendingSuffix(new es.deusto.prog3.githubanalyzer.GitHubDataLoader.UpdateStatus(0, true, null)));
-        assertEquals(" (?)", RepositoryTreeRenderer.pendingSuffix(new es.deusto.prog3.githubanalyzer.GitHubDataLoader.UpdateStatus(-1, false, "Offline")));
-        assertEquals("", RepositoryTreeRenderer.pendingSuffix(null));
-    }
-
     @Test public void externalGroupAndSizeUpdatesKeepMetricsAndRemoveUnconfiguredRepositories() {
         String url = "https://github.com/course/project";
         RepoStats previous = new RepoStats(); previous.setUrl(url); previous.setGroup("old"); previous.setTeamSize(2);

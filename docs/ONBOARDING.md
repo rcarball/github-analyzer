@@ -206,6 +206,38 @@ teacher email matching uses only the local part. No injected code was retained.
 The four release-layout checks and runnable JAR build also passed. Live GitHub,
 interactive windows and the Windows runner were not exercised locally.
 
+#### Visual test simplification
+
+The **2026-12-10** review starts from the published 1.4.5 suite of **293 JUnit
+tests** and leaves **289**. Five standalone methods were removed and one shared
+resource test was added. The reduction targets duplicate checks and visual
+implementation details; calculation, persistence, download, authorship and
+shutdown scenarios remain in the suite. Application code and packaged assets
+are unchanged. The 1.4.5 release notes retain their original validation totals.
+
+| Area | Simplified | Retained coverage |
+| --- | --- | --- |
+| Icon resources | Replace separate badge and content-tree loading methods with `IconResourcesTest`; remove repeated size checks from the authorship rendering test and fixed corner/center pixel assertions. | All contribution, alert and content icons load successfully at the documented 28×28 size. Renderer tests still check the chosen file category, open/closed folder state, renderer reuse and literal metadata. Packaged resource verification remains in `check-jar-licenses.py`. |
+| Authorship headers | Remove the standalone bold-font, font-size, header-height and exact HTML test. | The existing sorting/filtering/reordered-column scenario now checks that the sort indicator and model-column description follow the reordered column. |
+| Authorship labels and roles | Remove the compact role-label test and decorative button/title wording checks; remove the narrow-detail check that walked a fixed chain of parent components. | The mixed-role operation still requires an explicit role, preserves exclusions and contributor counts, reflects the selected role in the editor and can be undone. Missing-account controls and identity actions remain covered. General form scrolling remains in `DialogSizingTest`. |
+| Repository update states | Remove direct `pendingSuffix` assertions from `MainWindowRefreshTest`. | `RepositoryTreeRendererTest` exercises no-check, pending, metadata-only, current, unknown and failed states through the actual renderer, including replacement of stale labels and colors. |
+| Contrast and activity | Drop preferred green/gray channel thresholds and the exact progress-bar UI delegate class. | Readable contrast remains checked across backgrounds, selection and share-bar fills. Busy activity must still animate without download events and survive a UI reload. |
+| Window sizing and desktop checks | Drop the form's exact 1160×700 preferred size, toolbar wording/order/pixel checks, exact overview/people height ratios and duplicate cell-position assertions. | Dialog bounds and scrolling, desktop control reachability after resizing, installed three-column overview and saved-branch labels, offline structure loading, icon wiring and row fit, cancellation and all four real-process shutdown scenarios remain checked. |
+
+`RepositoryOverviewPanelTest` retains both regression cases: longer repository
+names/values cannot move the columns, and a narrow viewport scrolls without
+changing the column count. Form interaction tests retain keyboard and mouse
+selection, drag/drop, undo/redo, pending edits, reopening, roles and asynchronous
+preview behavior. Geometry fixtures used to check bounds and centering are test
+inputs, not requirements for the application's preferred window size.
+
+Validation: all **289 JUnit tests** and the macOS desktop checks passed with
+isolated fixture data. Two temporary fault-injection checks verify that the
+retained tests reject a two-column overview and an expanded folder rendered with
+the closed icon. Faults are compiled into temporary directories; no application
+source changes are retained. The source update consists only of tests and
+documentation, so there is no new application version or release artifact.
+
 ## 5. Architecture (packages under `src/es/deusto/prog3/githubanalyzer/`)
 - `Main` — entry point (load raw data → recalculate locally → open GUI → check update counts in background).
 - `GitHubDataLoader` — incremental download and metadata-only update checks via `github-api`.

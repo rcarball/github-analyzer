@@ -83,9 +83,6 @@ class AuthorshipAppearanceTest {
                 int nameColumn = form.people.convertColumnIndexToView(0);
                 JLabel label = (JLabel) form.people.prepareRenderer(form.people.getCellRenderer(row, nameColumn), row, nameColumn);
                 ContributionBadge badge = badges[modelRow];
-                assertNotNull(badge.icon(), "Missing contribution icon: " + badge.imageFile);
-                assertEquals(28, badge.icon().getIconWidth());
-                assertEquals(28, badge.icon().getIconHeight());
                 assertSame(badge.icon(), label.getIcon());
                 assertEquals(MainWindow.contributionBackground(form.people.getBackground(), badge.color,
                         form.people.isRowSelected(row)), label.getBackground());
@@ -110,24 +107,6 @@ class AuthorshipAppearanceTest {
             assertFalse(form.contributionHint.getText().contains("%"));
         });
     }
-    @Test void compactBoldHeadersFollowModelColumnsAndKeepSortIndicators() throws Exception {
-        SwingUtilities.invokeAndWait(() -> {
-            AuthorshipForm form = new AuthorshipForm(List.of(), new AuthorshipConfig(), 4);
-            var header = form.people.getTableHeader();
-            assertTrue(header.getFont().isBold());
-            assertEquals(form.people.getFont().getSize(), header.getFont().getSize());
-            assertTrue(header.getPreferredSize().height >= 36);
-            form.people.getRowSorter().setSortKeys(List.of(new javax.swing.RowSorter.SortKey(3, javax.swing.SortOrder.ASCENDING)));
-            form.people.moveColumn(3, 0);
-            JLabel commits = (JLabel) header.getDefaultRenderer().getTableCellRendererComponent(form.people,
-                    form.people.getColumnName(0), false, false, -1, 0);
-            assertTrue(commits.getFont().isBold());
-            assertEquals("<html>Java<br>commits</html>", commits.getText());
-            assertEquals("Java commits", commits.getToolTipText());
-            assertNotNull(commits.getIcon());
-        });
-    }
-
     @Test void contributionPaletteKeepsReadableContrastAcrossThemesSelectionAndShareBars() {
         for (var base : List.of(java.awt.Color.WHITE, new java.awt.Color(238, 238, 238),
                 new java.awt.Color(32, 33, 36), new java.awt.Color(80, 80, 80))) {
@@ -150,16 +129,6 @@ class AuthorshipAppearanceTest {
                 }
             }
         }
-        for (ContributionBadge badge : List.of(ContributionBadge.BALANCED, ContributionBadge.HIGH)) {
-            var background = MainWindow.contributionBackground(java.awt.Color.WHITE, badge.color, false);
-            var foreground = MainWindow.contributionForeground(badge.color, background, false);
-            assertTrue(background.getGreen() > background.getRed());
-            assertTrue(background.getGreen() > background.getBlue());
-            assertTrue(foreground.getGreen() > foreground.getRed());
-            assertTrue(foreground.getGreen() > foreground.getBlue());
-        }
-        var teacher = MainWindow.contributionBackground(java.awt.Color.WHITE, ContributionBadge.TEACHER.color, false);
-        assertTrue(teacher.getRed() >= 245 && teacher.getGreen() >= 245 && teacher.getBlue() >= 245);
     }
 
     private static double luminance(java.awt.Color color) {

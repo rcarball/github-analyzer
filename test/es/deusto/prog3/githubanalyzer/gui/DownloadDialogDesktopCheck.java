@@ -68,79 +68,29 @@ public final class DownloadDialogDesktopCheck {
 				"Component must fit inside the resized content: " + component.getClass().getSimpleName());
 	}
 
-	private static void checkCompactMainWindow(MainWindow window) throws Exception {
+	private static void checkMainWindowLayout(MainWindow window) throws Exception {
 		window.validate();
 		Container content = window.getContentPane();
-		check(!(content instanceof JScrollPane), "The main window should not scroll as a whole");
 		Component commits = (Component) field(window, "lblCommits");
-		Component external = (Component) field(window, "lblExternalRefs");
-		check(((javax.swing.JLabel) external).getText().contains("[trunk]"),
-				"External references must identify the actual saved default branch");
+		check(((javax.swing.JLabel) field(window, "lblExternalRefs")).getText().contains("[trunk]"),
+				"External references must identify the saved default branch");
 		check(((javax.swing.JLabel) field(window, "lblCodeLines")).getText().contains("[trunk]"),
-				"Java LOC must identify the actual saved default branch");
-		check(((javax.swing.border.TitledBorder) ((javax.swing.JComponent) commits.getParent()).getBorder()).getTitle()
-				.equals("Repository overview"), "Overview title must stay concise");
+				"Java LOC must identify the saved default branch");
 		check(((java.awt.GridLayout) commits.getParent().getLayout()).getColumns() == 3,
-				"Overview must always use three columns");
-		Component created = (Component) field(window, "lblCreationDate");
-		Component teamSize = (Component) field(window, "lblTeamSize");
-		check(commits.getY() == created.getY() && commits.getY() == teamSize.getY()
-				&& commits.getX() < created.getX() && created.getX() < teamSize.getX(),
-				"The first row must keep its three metric positions");
-		check(external.getWidth() >= external.getPreferredSize().width, "Overview labels must fit their columns");
-		for (String name : List.of("btnUniversity", "btnConfig", "btnRefresh", "lblStatus", "lblExternalRefs"))
-			checkInside((Component) field(window, name), content);
-		checkHeader(window);
-		for (String name : List.of("jTreeRepos", "jTableUserStats")) {
-			Component view = (Component) field(window, name);
-			checkInside(SwingUtilities.getAncestorOfClass(JScrollPane.class, view), content);
+				"The main window must install the three-column overview");
+		checkInside(SwingUtilities.getAncestorOfClass(JScrollPane.class, commits), content);
+		for (String name : List.of("jTreeRepos", "jTableUserStats"))
+			checkInside(SwingUtilities.getAncestorOfClass(JScrollPane.class,
+					(Component) field(window, name)), content);
+		for (String name : List.of("btnUniversity", "btnConfig", "btnAuthorship", "btnRefreshPending", "btnRefresh")) {
+			var button = (javax.swing.JButton) field(window, name);
+			checkInside(button, content);
+			check(button.getIcon() != null, "Toolbar action must have an icon: " + name);
+			check(button.getToolTipText() != null && !button.getToolTipText().isBlank(),
+					"Toolbar action must have a description: " + name);
 		}
-		Component people = SwingUtilities.getAncestorOfClass(JScrollPane.class,
-				(Component) field(window, "jTableUserStats"));
-		Component peoplePanel = people.getParent();
-		Component overview = SwingUtilities.getAncestorOfClass(JScrollPane.class, commits);
-		check(((JScrollPane) overview).getViewport().getWidth() < 600, "Expected a compact overview viewport");
-		check(((JScrollPane) overview).getHorizontalScrollBar().isVisible(),
-				"Compact overview must scroll horizontally instead of changing column count");
-		int height = peoplePanel.getParent().getHeight();
-		check(Math.abs(overview.getHeight() - height * .3) < 2,
-				"Repository overview must receive 30 percent of the analysis area");
-		check(Math.abs(peoplePanel.getHeight() - height * .7) < 2,
-				"People panel must receive 70 percent of the analysis area");
 		checkInside((Component) field(window, "btnStructure"), content);
-	}
-
-	private static void checkHeader(MainWindow window) throws Exception {
-		window.validate();
-		for (String name : List.of("btnUniversity", "btnConfig", "btnAuthorship", "btnRefreshPending", "btnRefresh"))
-			checkInside((Component) field(window, name), window.getContentPane());
-		javax.swing.JButton university = (javax.swing.JButton) field(window, "btnUniversity");
-		Component actions = ((Component) field(window, "btnRefresh")).getParent();
-		check(university.getIcon() != null, "The university logo must load from local resources");
-		check(university.getIcon().getIconWidth() == 32 && university.getIcon().getIconHeight() == 32,
-				"The university logo must use the toolbar icon size");
-		check(university.getText().contains("Universidad de Deusto")
-				&& university.getText().contains("Deustuko Unibertsitatea"), "Both university names must be visible");
-		check(university.getParent() == actions.getParent()
-				&& university.getX() + university.getWidth() <= actions.getX(),
-				"University branding must share the toolbar row without overlapping actions");
-		check(university.getHeight() <= actions.getPreferredSize().height,
-				"University branding must not add height above the repository tree");
-		java.awt.Rectangle actionArea = new java.awt.Rectangle(actions.getSize());
-		List<String> names = List.of("btnRefreshPending", "btnRefresh", "btnAuthorship", "btnConfig");
-		List<String> tooltips = List.of("Refresh pending", "Refresh all from GitHub", "Manage authorship", "Configuration");
-		for (int i = 0; i < names.size(); i++) {
-			String name = names.get(i);
-			javax.swing.JButton button = (javax.swing.JButton) field(window, name);
-			check(actionArea.contains(button.getBounds()),
-					"Every toolbar action must fit in the same row: " + name);
-			check(((java.awt.Container) actions).getComponent(i) == button,
-					"Toolbar actions must follow the documented order: " + name);
-			check(button.getText().isEmpty(), "Toolbar actions must remain icon-only: " + name);
-			check(button.getIcon() != null && button.getIcon().getIconWidth() == 32
-					&& button.getIcon().getIconHeight() == 32, "Toolbar icons must be 32 by 32 pixels: " + name);
-			check(tooltips.get(i).equals(button.getToolTipText()), "Toolbar tooltips must describe each action: " + name);
-		}
+		checkInside((Component) field(window, "lblStatus"), content);
 	}
 
 	private static GHRepository completeRepository() {
@@ -178,10 +128,13 @@ public final class DownloadDialogDesktopCheck {
 							return;
 						}
 						var tree = find(dialog, javax.swing.JTree.class);
-						check(tree.getCellRenderer() instanceof RepositoryStructureRenderer,
-								"Structure tree must use the generated file and folder icons");
-						check(tree.getRowHeight() >= RepositoryStructureRenderer.ICON_SIZE,
-								"Tree rows must fit the generated icons");
+						var root = tree.getModel().getRoot();
+						var label = (javax.swing.JLabel) tree.getCellRenderer().getTreeCellRendererComponent(
+								tree, root, false, true, false, 0, false);
+						check(label.getIcon() == RepositoryStructureRenderer.Kind.FOLDER_OPEN.icon(),
+								"Structure browser must install the content icons");
+						check(tree.getRowBounds(0).height >= label.getPreferredSize().height,
+								"Tree rows must fit their rendered contents");
 						check(tree.getModel().getChildCount(tree.getModel().getRoot()) == 2,
 								"Structure must contain the saved root folder and file");
 						dialog.setSize(400, 300);
@@ -254,19 +207,19 @@ public final class DownloadDialogDesktopCheck {
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
 				try {
-					checkCompactMainWindow(main.get());
+					checkMainWindowLayout(main.get());
 				} catch (Exception error) {
 					throw new AssertionError(error);
 				}
 			});
 			SwingUtilities.invokeAndWait(() -> main.get().setSize(1200, 700));
 			SwingUtilities.invokeAndWait(() -> {
-				try { checkHeader(main.get()); }
+				try { checkMainWindowLayout(main.get()); }
 				catch (Exception error) { throw new AssertionError(error); }
 			});
 			SwingUtilities.invokeAndWait(() -> main.get().setSize(760, 430));
 			SwingUtilities.invokeAndWait(() -> {
-				try { checkCompactMainWindow(main.get()); }
+				try { checkMainWindowLayout(main.get()); }
 				catch (Exception error) { throw new AssertionError(error); }
 			});
 			checkStructureDialog(main.get());

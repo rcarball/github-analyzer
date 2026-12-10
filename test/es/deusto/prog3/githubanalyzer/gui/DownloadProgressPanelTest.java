@@ -60,7 +60,6 @@ class DownloadProgressPanelTest {
         SwingUtilities.invokeAndWait(() -> {
             var panel = new DownloadProgressPanel();
             panel.activity.updateUI();
-            assertEquals(javax.swing.plaf.basic.BasicProgressBarUI.class, panel.activity.getUI().getClass());
             panel.begin(() -> { });
             panel.addNotify();
             panel.activity.setSize(240, 16);

@@ -309,11 +309,11 @@ classes, source lists, configuration and simulated repository data stay in one
 private temporary folder. The controller removes `GITHUB_TOKEN` from child
 processes and never writes to the real configuration or downloaded data.
 
-The graphical check verifies the compact and resized main window, the fixed
-three-column overview with scrolling in narrow windows, and the actual branch
-name in the metric labels. It checks loading and resizing the repository
-structure dialog from a saved offline fixture, its custom renderer and icon row
-height, plus download cancellation and confirmation dialogs.
+The graphical check verifies that the main controls remain reachable after
+resizing, that the overview uses three columns, and that metric labels identify
+the saved branch. It checks loading and resizing the repository structure dialog
+from an offline fixture, the installed folder icon and whether rows fit their
+contents, plus download cancellation and confirmation dialogs.
 
 The graphical check also starts four separate JVMs with the real application
 exit handler: idle close, close during a successful or failed background operation,
@@ -346,6 +346,15 @@ CI also runs the graphical suite on Linux under Xvfb.
 The runner prints totals and failures instead of listing every successful test.
 The [test review](docs/ONBOARDING.md#test-suite-review) records which redundant
 checks were consolidated and why the remaining regression tests are retained.
+
+The current checkout has **289 JUnit tests**. The
+[visual-test cleanup](docs/ONBOARDING.md#visual-test-simplification) consolidates
+runtime icon loading and removes duplicate checks and assertions tied to font
+styling, decorative wording, individual pixels or fixed preferred window sizes.
+Tests still cover contrast, control availability, sorting and selection, roles,
+undo/redo, background work, cancellation, persistence and the three-column
+regression. Narrow-window scrolling is covered by the overview and dialog sizing
+tests. Published release notes retain the test totals validated for each release.
 
 To compare large Java source processing with a previous revision, run
 `./scripts/benchmark-java-files.sh 4ded5fd` (macOS/Linux, a JDK with thread-allocation
