@@ -227,7 +227,7 @@ interactive windows and the Windows runner were not exercised locally.
 - **Merges vs. unique commits.** Repo "total commits" includes merges (display only);
   per-user Java commits exclude merges and only count `.java` changes. `RepoStats`
   exposes `getMergeCommits()` / `getNonMergeCommits()` so the numbers reconcile.
-- **Snapshot vs. history scope.** Java LOC, file types and external-reference markers
+- **Snapshot vs. history scope.** Java LOC, the repository structure dialog and external-reference markers
   come only from GitHub's default branch. Commit history traverses all known branches
   and deduplicates by SHA, so it can include commits not present in that snapshot.
 - **Originals and projections are separate.** UI author discovery and recalculation must

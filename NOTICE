@@ -6,9 +6,13 @@ Original project: https://github.com/rcarball/github-analyzer
 This product includes third-party software. See docs/THIRD_PARTY_NOTICES.md for
 component, version and license information.
 
-The metric and repository icons in resources/images are by Pixel perfect
+The existing metric and repository icons in resources/images, excluding the
+repo-*.png content-tree set, are by Pixel perfect
 (Flaticon). They are not covered by the Apache License 2.0; their use remains
 subject to the applicable Flaticon license terms.
+
+The repo-*.png content-tree icons were generated with OpenAI's image tool using
+a user-supplied JAR icon as a visual reference. See docs/THIRD_PARTY_NOTICES.md.
 
 resources/images/logo-ud.jpg is the institutional anniversary logo of Universidad
 de Deusto / Deustuko Unibertsitatea, provided for this project. The logo

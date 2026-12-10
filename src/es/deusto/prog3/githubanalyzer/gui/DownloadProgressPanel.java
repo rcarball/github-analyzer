@@ -1,4 +1,3 @@
-// IAG (herramientas: Codex (OpenAI))
 package es.deusto.prog3.githubanalyzer.gui;
 
 import java.awt.BorderLayout;

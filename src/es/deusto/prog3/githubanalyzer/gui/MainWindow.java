@@ -1,4 +1,4 @@
-// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic), Codex (OpenAI))
+// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic))
 // SIN CAMBIOS
 
 /*
@@ -8,7 +8,7 @@
  * assistance from ChatGPT (OpenAI).
  *
  * From July to September 2026, the codebase was reviewed and audited using
- * Claude Code (Anthropic) and Codex (OpenAI).
+ * Claude Code (Anthropic).
  *
  * The resulting version was reviewed, tested, and refined to identify and
  * correct issues within the scope of the performed verification activities.
@@ -27,13 +27,10 @@ import java.awt.FontMetrics;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
@@ -108,7 +105,7 @@ public class MainWindow extends JFrame {
 	private SimpleDateFormat dateFormatLong = new SimpleDateFormat("yyyy-MMM-dd - HH:mm", java.util.Locale.ROOT);
 	private JTable jTableUserStats;
 	private DefaultTableModel tableModelUserStats;
-	private JTree jTreeFileType;
+	private final JButton btnStructure = new JButton("Repository structure…");
 	private JTree jTreeRepos = new JTree();
 	private List<RepoStats> allRepos = new ArrayList<>();
 
@@ -353,16 +350,7 @@ public class MainWindow extends JFrame {
 		reposPanel.setBorder(new TitledBorder("Repositories"));
 		reposPanel.add(reposJScrollPane, BorderLayout.CENTER);
 
-		GridLayout overviewLayout = new GridLayout(0, 3, 12, 4);
-		JPanel panelDetails = new JPanel(overviewLayout) {
-			@Override
-			public Dimension getPreferredSize() {
-				Dimension preferred = super.getPreferredSize();
-				// Follow the viewport width; allow vertical scrolling on small windows.
-				preferred.width = 0;
-				return preferred;
-			}
-		};
+		JPanel panelDetails = new RepositoryOverviewPanel();
 		panelDetails.setBorder(new TitledBorder("Repository overview"));
 
 		lblCommits = new JLabel("• Total commits (unique):");
@@ -371,9 +359,12 @@ public class MainWindow extends JFrame {
 		lblLastCommit = new JLabel("• Last commit:");
 		lblCodeLines = new JLabel("• Java LOC:");
 		lblLinesChanged = new JLabel("• Java churn (added+deleted):");
-		lblExternalRefs = new JLabel("• External references:");
+		lblExternalRefs = new JLabel("• External refs:");
 		lblBranches = new JLabel("• Branches:");
 		lblURL = new JLabel("• Open repository:");
+		lblURL.setFont(lblURL.getFont().deriveFont(Map.of(
+				java.awt.font.TextAttribute.UNDERLINE, java.awt.font.TextAttribute.UNDERLINE_ON,
+				java.awt.font.TextAttribute.POSTURE, java.awt.font.TextAttribute.POSTURE_OBLIQUE)));
 		lblTeamSize = new JLabel("• Team size:");
 		lblContributors = new JLabel("• Contributors:");
 		lblAuthors = new JLabel("• Author identities:");
@@ -462,33 +453,26 @@ public class MainWindow extends JFrame {
 		panelDetails.add(lblExternalRefs);
 		panelDetails.add(lblBranches);
 		panelDetails.add(lblURL);
-		int overviewColumnWidth = lblExternalRefs.getPreferredSize().width
-				+ lblExternalRefs.getFontMetrics(lblExternalRefs.getFont()).stringWidth(" 00000");
-		panelDetails.addComponentListener(new ComponentAdapter() {
-			@Override
-			public void componentResized(ComponentEvent event) {
-				var insets = panelDetails.getInsets();
-				int width = panelDetails.getWidth() - insets.left - insets.right;
-				int gap = overviewLayout.getHgap();
-				int columns = Math.max(1, Math.min(3, (width + gap) / (overviewColumnWidth + gap)));
-				if (columns != overviewLayout.getColumns()) {
-					overviewLayout.setColumns(columns);
-					panelDetails.revalidate();
-				}
-			}
-		});
 
 		JScrollPane usersJScrollPane = new JScrollPane(jTableUserStats);
-		usersJScrollPane.setBorder(new TitledBorder("People (authors / contributors)"));
+		usersJScrollPane.setBorder(new TitledBorder("People (authors / contributors) [all branches]"));
 
-		jTreeFileType = new JTree(new DefaultMutableTreeNode(""));
-		JScrollPane fileTypeJScrollPane = new JScrollPane(jTreeFileType);
-		fileTypeJScrollPane.setBorder(new TitledBorder("File types (default branch)"));
+		btnStructure.setEnabled(false);
+		btnStructure.setToolTipText("Browse files and folders in the saved default-branch snapshot (offline).");
+		btnStructure.addActionListener(event -> {
+			if (selectedRepo != null)
+				RepositoryStructureDialog.show(this, selectedRepo);
+		});
+		JPanel peoplePanel = new JPanel(new BorderLayout());
+		JPanel peopleActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+		peopleActions.add(btnStructure);
+		peoplePanel.add(peopleActions, BorderLayout.NORTH);
+		peoplePanel.add(usersJScrollPane, BorderLayout.CENTER);
 
 		JScrollPane overviewJScrollPane = new JScrollPane(panelDetails,
-				JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+				JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 		overviewJScrollPane.setBorder(BorderFactory.createEmptyBorder());
-		JPanel centralPanel = analysisPanel(overviewJScrollPane, usersJScrollPane, fileTypeJScrollPane);
+		JPanel centralPanel = analysisPanel(overviewJScrollPane, peoplePanel);
 
 		JLabel lblFooter = new JLabel("<html><a href=\"\">Icons created by Pixel perfect - Flaticon</a><html>");
 		lblFooter.setForeground(Color.BLUE);
@@ -1078,6 +1062,7 @@ public class MainWindow extends JFrame {
 	}
 
 	private void loadRepoStats(RepoStats repoStats) {
+		btnStructure.setEnabled(repoStats != null && repoStats.isAnalysisComplete());
 		if (repoStats != null && !repoStats.isAnalysisComplete()) {
 			loadRepoStats(null);
 			lblTeamSize.setText(repoStats.getTeamSize() == null ? "• Team size: pending"
@@ -1138,12 +1123,14 @@ public class MainWindow extends JFrame {
 					repoStats.getCommits(), repoStats.getMergeCommits(), repoStats.getNonMergeCommits(),
 					javaCommitsSum));
 
-			lblCodeLines.setText(String.format("• Java LOC: %d", repoStats.getCodeLines()));
+			String snapshotBranch = repoStats.getDefaultBranch().isBlank() ? ""
+					: " [" + repoStats.getDefaultBranch() + "]";
+			lblCodeLines.setText(String.format("• Java LOC%s: %d", snapshotBranch, repoStats.getCodeLines()));
 			lblLinesChanged.setText(String.format("• Java churn (added+deleted): %d", repoStats.getLinesChanged()));
 			lblLinesChanged.setToolTipText(
-					String.format("Added: %d | Deleted: %d", repoStats.getLinesAdded(), repoStats.getLinesDeleted()));
+					String.format("All branches, non-merge commits. Added: %d | Deleted: %d", repoStats.getLinesAdded(), repoStats.getLinesDeleted()));
 			lblExternalRefs.setText(
-					String.format("• External references: %d", repoStats.getExternalReferences()));
+					String.format("• External refs%s: %d", snapshotBranch, repoStats.getExternalReferences()));
 			lblBranches.setText("• Branches: " + repoStats.getBranches());
 			updateRepositoryLink(repoStats);
 
@@ -1161,15 +1148,6 @@ public class MainWindow extends JFrame {
 				tableModelUserStats.addRow(new Object[] { displayName, s.getAdded(), s.getDeleted(), churn, pct,
 						s.getJavaFiles(), s.getCommits(), s.getLastCommit(), s.getFirstCommit() });
 			});
-
-			DefaultMutableTreeNode root = (DefaultMutableTreeNode) jTreeFileType.getModel().getRoot();
-			root.setUserObject(
-					String.format("%d file types (default branch)", repoStats.getFileTypeMap().keySet().size()));
-			root.removeAllChildren();
-			repoStats.getFileTypeMap()
-					.forEach((k, v) -> root.add(new DefaultMutableTreeNode(String.format("%s (%d)", k, v))));
-			((DefaultTreeModel) jTreeFileType.getModel()).nodeStructureChanged(root);
-			jTreeFileType.updateUI();
 		} else {
 			lblTeamSize.setText("• Team size:");
 			lblTeamSize.setToolTipText(null);
@@ -1181,7 +1159,7 @@ public class MainWindow extends JFrame {
 			lblCommits.setText("• Total commits:");
 			lblCodeLines.setText("• Java LOC:");
 			lblLinesChanged.setText("• Java churn (added+deleted):");
-			lblExternalRefs.setText("• External references:");
+			lblExternalRefs.setText("• External refs:");
 			lblBranches.setText("• Branches:");
 			lblURL.setText("• URL:");
 			lblURL.setForeground(lblCommits.getForeground());
@@ -1189,16 +1167,11 @@ public class MainWindow extends JFrame {
 
 			tableModelUserStats.setRowCount(0);
 
-			DefaultMutableTreeNode root = (DefaultMutableTreeNode) jTreeFileType.getModel().getRoot();
-			root.setUserObject("0 file types (default branch)");
-			root.removeAllChildren();
-			((DefaultTreeModel) jTreeFileType.getModel()).nodeStructureChanged(root);
-			jTreeFileType.updateUI();
 		}
 	}
 
 	private void updateRepositoryLink(RepoStats repo) {
-		lblURL.setText(String.format("<html>• <u><i>%s</i></u></html>", repositoryDisplayName(repo)));
+		lblURL.setText("• " + repositoryDisplayName(repo));
 		lblURL.setForeground(Color.BLUE);
 		lblURL.setToolTipText(repo.getUrl() == null
 				? "Left-click to open in your browser; right-click to copy the URL."
@@ -1409,7 +1382,7 @@ public class MainWindow extends JFrame {
 		return button;
 	}
 
-	static JPanel analysisPanel(JScrollPane overview, JScrollPane people, JScrollPane fileTypes) {
+	static JPanel analysisPanel(JScrollPane overview, JComponent people) {
 		JPanel panel = new JPanel(null) {
 			@Override
 			public void doLayout() {
@@ -1417,16 +1390,12 @@ public class MainWindow extends JFrame {
 				int width = Math.max(0, getWidth() - insets.left - insets.right);
 				int height = Math.max(0, getHeight() - insets.top - insets.bottom);
 				int overviewHeight = height * 3 / 10;
-				int peopleHeight = height / 2;
 				overview.setBounds(insets.left, insets.top, width, overviewHeight);
-				people.setBounds(insets.left, insets.top + overviewHeight, width, peopleHeight);
-				fileTypes.setBounds(insets.left, insets.top + overviewHeight + peopleHeight,
-						width, height - overviewHeight - peopleHeight);
+				people.setBounds(insets.left, insets.top + overviewHeight, width, height - overviewHeight);
 			}
 		};
 		panel.add(overview);
 		panel.add(people);
-		panel.add(fileTypes);
 		return panel;
 	}
 

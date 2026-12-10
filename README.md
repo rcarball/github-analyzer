@@ -14,10 +14,11 @@ activity alongside repository metrics and CSV exports.
 
 ## ✨ What the app does
 
-- 🌳 Repository tree (left panel).
+- 🌳 Configured repositories in the left panel.
 - 🧾 When you select a repo, shows **repository-level** metrics.
 - 👥 Per-person table with commits/lines metrics (focused on `.java`).
-- 🧩 Summary of **file types** in the default-branch snapshot.
+- 🧩 **Repository structure…** opens an offline file and folder tree of the saved
+  default branch.
 - 🔄 Incremental GitHub downloads, local recalculation and background update checks.
 - 🔗 Collaborator integration: combine a person's author identities through
   multiple selection or drag and drop, with confirmation, undo and separation.
@@ -38,12 +39,47 @@ These four icons and the university logo in the upper-left header are displayed
 at **32×32 px**. Hover over a control to see its tooltip. The university logo's
 tooltip is **Visit deusto.es**; clicking the bilingual university block opens its website.
 
-The repository overview shows **Branches**, the number of branches in the saved
-original download. In the three-column layout, the last row contains external
-references, branches and the repository link. The link displays **owner/repository**,
-using the owning GitHub profile or organization; click it to open the repository
-or right-click to copy its URL. Repositories awaiting their first download show
-**Branches: pending**.
+The **Repository overview** title stays short. The metrics identify their scope:
+
+- **Java LOC [main]** and **External refs [main]** show the actual default-branch
+  name recorded in the last successful download (`main` is only an example).
+  These values describe that branch's saved files.
+- Commit totals, commit dates and people's activity cover **all downloaded current
+  branches**, with commits deduplicated by SHA. Hover over the metrics for details.
+- **Branches** is the number of branches in the saved download. Repositories
+  awaiting their first download show **Branches: pending**.
+
+The repository link displays **owner/repository**, using the owning GitHub profile
+or organization. Click it to open the repository or right-click to copy its URL.
+The overview always uses **three columns**, keeping each metric in the same
+position when switching repositories. Long repository links are shortened to fit;
+hover to see the full URL. Smaller windows can scroll horizontally and vertically
+without changing the column count.
+
+### Browse the repository structure
+
+The **People** table has more space following removal of the file-type count panel.
+Select a downloaded repository and click **Repository structure…** above the table
+to open its saved file and folder tree in a separate, resizable dialog.
+
+The dialog title identifies the actual default branch, for example **Repository
+structure [main]**. Folders appear first, with alphabetical ordering; hidden files
+and files without an extension are included. Expand folders to browse their
+contents. Git does not track empty directories, so they do not appear.
+
+The tree uses custom **28×28 px** icons in **32 px** rows for Java sources, images,
+JAR libraries, documentation (including HTML), configuration, code/scripts, data
+and audio/video.
+Names such as `README`, `LICENSE` and `.gitignore` are recognized without an
+extension; other files use a generic icon. Folders have separate open and closed
+icons that follow their expanded state.
+
+The tree loads in the background from the last successful download and needs no
+network connection. It shows the default branch, rather than a combined tree of
+all branches. Refresh the repository from GitHub to update the saved structure or
+branch name. The button is disabled for repositories without a complete analysis;
+if original data cannot be read, the dialog asks for a new download. Close it with
+**Close**, Escape or the window's close control.
 
 ### Typical workflow
 
@@ -55,16 +91,18 @@ or right-click to copy its URL. Repositories awaiting their first download show
    collaborator appears under several names, emails or accounts, combine those
    identities into one person, choose their role and apply the changes.
 4. Review the per-person metrics and contribution indicators; inspect `stats.csv`
-   for the exported results. Existing downloads can be reopened and authorship
-   can be adjusted offline.
+   for the exported results. Use **Repository structure…** to browse the saved
+   default-branch files. Existing downloads, structure browsing and authorship
+   adjustments are available offline.
 
 See [collaborator integration](#collaborator-integration-how-it-works) for the
 step-by-step grouping workflow, its effect on metrics and how to reverse it.
 
-The [1.4.4 release notes](docs/releases/1.4.4.md) describe the compact authorship
-editor, refreshed contribution indicators and portable download activity bar.
-Download the JAR and verification files from
-[release v1.4.4](https://github.com/rcarball/github-analyzer/releases/tag/v1.4.4).
+This checkout prepares **1.4.5**. Its [release notes](docs/releases/1.4.5.md)
+describe the offline repository structure browser, custom file and folder icons,
+actual default-branch labels and the stable three-column overview. Download
+published JARs and verification files from
+[GitHub Releases](https://github.com/rcarball/github-analyzer/releases).
 
 ---
 
@@ -133,18 +171,30 @@ Eclipse and the application while compiling for Java 17.
 Configure both `src/` and `test/` as source folders, add the JARs under `lib/`
 to the Java build path, and set the project text encoding to UTF-8. Local Eclipse
 project settings are ignored by Git and are not supplied by a fresh clone.
-After updating the repository outside Eclipse, select this project and use
-**Refresh (F5)** so new source files enter its workspace model. For example,
-`DownloadDialogDesktopCheck` calls `ApplicationExitDesktopCheck`, which must
-appear in the same test package. If the file exists on disk but Eclipse still
-reports an unresolved type after refreshing, clean and rebuild only this project.
+
+After updating source files or icons outside Eclipse:
+
+1. Select the project and use **Refresh (F5)** to synchronize its source files and
+   resources with the workspace.
+2. Let the project rebuild. If automatic building is disabled, use **Project →
+   Build Project**. If Eclipse still reports missing types, use **Project → Clean**
+   for this project and rebuild it.
+3. Close the running application and launch `Main` again to load the updated
+   classes and icons.
+
+If the overview still rearranges metrics into two columns after updating to
+1.4.5, complete these steps before troubleshooting the layout: the current
+implementation always uses three columns. New classes such as
+`RepositoryOverviewPanel` must be included in the build. The same applies to test
+helpers: `DownloadDialogDesktopCheck` calls `ApplicationExitDesktopCheck`, and
+both must appear in the test package.
 
 ### Option B — Runnable JAR (any OS)
 ```bash
 ./scripts/build-jar.sh          # Windows: scripts\build-jar.bat
-java -jar dist/github-analyzer-1.4.4.jar
+java -jar dist/github-analyzer-1.4.5.jar
 ```
-This builds a **self-contained** versioned JAR under `dist/` (currently `dist/github-analyzer-1.4.4.jar`): the application, the icons
+This builds a **self-contained** versioned JAR under `dist/` (currently `dist/github-analyzer-1.4.5.jar`): the application, the icons
 **and all third-party libraries are bundled inside** — no `lib/` folder is needed
 to run it. On first run, the app creates a `resources/` folder next to the JAR
 (`dist/resources/` when running the local build).
@@ -259,6 +309,12 @@ classes, source lists, configuration and simulated repository data stay in one
 private temporary folder. The controller removes `GITHUB_TOKEN` from child
 processes and never writes to the real configuration or downloaded data.
 
+The graphical check verifies the compact and resized main window, the fixed
+three-column overview with scrolling in narrow windows, and the actual branch
+name in the metric labels. It checks loading and resizing the repository
+structure dialog from a saved offline fixture, its custom renderer and icon row
+height, plus download cancellation and confirmation dialogs.
+
 The graphical check also starts four separate JVMs with the real application
 exit handler: idle close, close during a successful or failed background operation,
 and close during a cancelled download. Each must exit by itself with code 0
@@ -342,8 +398,8 @@ The version in `CITATION.cff` controls both build scripts. Update its `version`
 and `date-released`, add English notes at `docs/releases/<version>.md`, and
 regenerate `lib/sbom.cdx.json` with `python3 scripts/dependencies.py generate`
 through a pull request before creating a release tag.
-Examples elsewhere in this guide use the current release; substitute the version
-you are publishing.
+Local build examples in this guide use the version prepared in this checkout;
+substitute the version you are publishing.
 
 After merging the version change, tag the corresponding commit on `master`:
 ```bash
@@ -720,9 +776,9 @@ an automatic fusion. Temporarily absent identities retain their saved assignment
 Original downloads live in `raw.directory` (default `resources/raw-data/`, ignored
 by Git), independently of assignments under `authorship.directory`. Their versioned
 files contain immutable original author metadata, SHAs, parents, dates, changed file
-paths and additions/deletions, plus the default-branch Java source snapshot. They
-contain no credentials or objects from the GitHub API. Commits made unreachable by
-a force push or branch deletion are retained in the original archive; current
+paths and additions/deletions, plus the default-branch file inventory and Java
+source text used for structure browsing and snapshot metrics. They contain no
+credentials or objects from the GitHub API. Commits made unreachable by a force push or branch deletion are retained in the original archive; current
 statistics cover commits reachable from the latest downloaded branch heads.
 
 Update checks also detect default-branch and public/private visibility changes,
@@ -788,20 +844,28 @@ startup. The journal is removed on successful completion.
   📌 Useful to estimate real working period and detect end-of-period spikes.
 
 - **📄 Java Lines-Of-Code (LOC) (snapshot)**  
-  Current lines in `.java` files on GitHub's **default branch** (snapshot).
-  📌 Measures size, not effort.
+  Lines in `.java` files in the saved **default-branch snapshot**. The GUI label
+  names that branch, for example **Java LOC [main]**.
+  📌 Measures size, not effort; reflects the last successful download.
 
 - **🔁 Java churn (added + deleted)**  
-  Total added+deleted lines in `.java` from analyzed commits (non-merge only).  
+  Total added+deleted lines in `.java` across all current downloaded branch histories
+  (non-merge commits only, deduplicated by SHA).
   ✅ Proxy for editing effort.  
   ⚠️ Can be inflated by formatting, generated code, or large pastes.
 
 - **🔗 External references**  
-  Occurrences of the standalone markers `IAG` or `FUENTE-EXTERNA` inside `.java` files on the **default branch**
-  (matched as whole words, so they are **not** counted inside identifiers like `DIAGNOSTIC`).  
+  Occurrences of the standalone markers `IAG` or `FUENTE-EXTERNA` inside `.java` files
+  in the saved **default-branch snapshot**. The GUI label names that branch, for
+  example **External refs [main]**. Markers are matched as whole words, so they are
+  **not** counted inside identifiers like `DIAGNOSTIC`.
   📌 Useful as a “reference/AI mention” signal (not proof).
 
-> **Metric scope:** File-based metrics (Java LOC, file types and external references) are a snapshot of GitHub's default branch only. Commit-history metrics traverse all known branches, deduplicate commits by SHA, and therefore can include work that is not present in the current default branch.
+> **Metric scope:** Java LOC, external references and the repository structure
+> describe the saved default branch. Commit-history metrics traverse all current
+> downloaded branch histories and deduplicate commits by SHA, so they can include
+> work absent from that snapshot. Update checks alone do not replace the saved
+> snapshot or its branch name; a successful download does.
 
 ---
 
@@ -997,7 +1061,7 @@ Interpretation:
 
 ## 📚 Mini glossary
 
-- **LOC (Lines of Code)**: Number of lines in files (here, `.java`) on the default branch. This is a *size snapshot*, not effort.
+- **LOC (Lines of Code)**: Number of lines in `.java` files in the saved default-branch snapshot. The GUI shows that branch's actual name in brackets. Measures code size, not effort.
 - **Churn**: `added + deleted` lines. Used as a proxy for “how much code was edited”.
 - **Share (churn share)**: A user’s churn divided by the **team churn** (active contributors, excluding teachers and other excluded accounts). Team shares sum to 100%; used to compare relative contribution within a team.
 - **Expected share**: `1/n`, where `n` is the declared team size or, when absent, the resolved active-contributor count excluding teachers and excluded accounts.
@@ -1060,7 +1124,9 @@ inside that attempt is not saved.
 ---
 
 ## 🧾 Credits
-- Icons: *Pixel perfect* (Flaticon) — shown in the app footer.
+- Existing metric and repository icons: *Pixel perfect* (Flaticon) — shown in the app footer.
+- Content-tree icons (`repo-*.png`): generated with OpenAI's image tool using the
+  supplied JAR icon as a style reference. See the [icon notices](docs/THIRD_PARTY_NOTICES.md#icons).
 - University logo: Universidad de Deusto / Deustuko Unibertsitatea — bundled for
   offline display in the upper-left header; clicking the bilingual block opens
   [deusto.es](https://www.deusto.es). See the source in
@@ -1097,7 +1163,7 @@ The initial version of this codebase was developed in 2024 with partial
 assistance from ChatGPT (OpenAI).
 
 From July to September 2026, the codebase was reviewed and audited using
-Claude Code (Anthropic) and Codex (OpenAI).
+Claude Code (Anthropic).
 
 The resulting version was reviewed, tested, and refined to identify and
 correct issues within the scope of the performed verification activities.
