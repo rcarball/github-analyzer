@@ -117,10 +117,16 @@ To update a dependency:
 
 ## Icons
 
-The metric and repository PNG icons under `resources/images` are by
+The existing metric and repository PNG icons under `resources/images`, excluding
+the `repo-*.png` content-tree set described below, are by
 [Pixel perfect](https://www.flaticon.com/authors/pixel-perfect) on Flaticon.
 They are distributed under the applicable Flaticon terms and are excluded from
 the Apache-2.0 license granted for this project.
+
+The eleven `repo-*.png` content-tree icons were generated with OpenAI's image
+generation tool using a user-supplied `jar-file.png` as a visual style reference.
+They cover file categories and open/closed folders and are distinct from the
+Flaticon assets credited above.
 
 `resources/images/logo-ud.jpg` is the institutional 140th-anniversary logo of
 Universidad de Deusto / Deustuko Unibertsitatea, provided for this project.

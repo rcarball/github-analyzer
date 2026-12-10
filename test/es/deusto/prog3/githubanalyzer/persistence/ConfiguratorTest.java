@@ -1,4 +1,4 @@
-// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic), Codex (OpenAI))
+// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic))
 // SIN CAMBIOS
 
 /*

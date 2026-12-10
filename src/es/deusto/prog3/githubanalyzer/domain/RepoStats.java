@@ -1,4 +1,4 @@
-// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic), Codex (OpenAI))
+// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic))
 // SIN CAMBIOS
 
 /*
@@ -8,7 +8,7 @@
  * assistance from ChatGPT (OpenAI).
  *
  * From July to September 2026, the codebase was reviewed and audited using
- * Claude Code (Anthropic) and Codex (OpenAI).
+ * Claude Code (Anthropic).
  *
  * The resulting version was reviewed, tested, and refined to identify and
  * correct issues within the scope of the performed verification activities.
@@ -91,6 +91,8 @@ public class RepoStats implements Serializable, Comparable<RepoStats>, Cloneable
 	private long firstCommit = -1;
 	private long lastCommit = -1;
 	private int branches;
+	private String defaultBranch;
+
 	private int commits;
 	private int mergeCommits;
 	private int codeLines;
@@ -112,6 +114,14 @@ public class RepoStats implements Serializable, Comparable<RepoStats>, Cloneable
 		this.branches = branches;
 	}
 
+
+	public String getDefaultBranch() {
+		return defaultBranch == null ? "" : defaultBranch;
+	}
+
+	public void setDefaultBranch(String defaultBranch) {
+		this.defaultBranch = defaultBranch;
+	}
 	public String getUrl() {
 		return url;
 	}

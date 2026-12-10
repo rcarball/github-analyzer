@@ -1,4 +1,3 @@
-// IAG (herramientas: Codex (OpenAI))
 // AI-GENERATED TEST CASES
 package es.deusto.prog3.githubanalyzer.gui;
 
@@ -75,27 +74,40 @@ public final class DownloadDialogDesktopCheck {
 		check(!(content instanceof JScrollPane), "The main window should not scroll as a whole");
 		Component commits = (Component) field(window, "lblCommits");
 		Component external = (Component) field(window, "lblExternalRefs");
-		check(commits.getParent().getWidth() < 600, "Expected a compact repository overview");
-		check(external.getWidth() >= external.getPreferredSize().width, "Overview labels must fit after reflow");
+		check(((javax.swing.JLabel) external).getText().contains("[trunk]"),
+				"External references must identify the actual saved default branch");
+		check(((javax.swing.JLabel) field(window, "lblCodeLines")).getText().contains("[trunk]"),
+				"Java LOC must identify the actual saved default branch");
+		check(((javax.swing.border.TitledBorder) ((javax.swing.JComponent) commits.getParent()).getBorder()).getTitle()
+				.equals("Repository overview"), "Overview title must stay concise");
+		check(((java.awt.GridLayout) commits.getParent().getLayout()).getColumns() == 3,
+				"Overview must always use three columns");
+		Component created = (Component) field(window, "lblCreationDate");
+		Component teamSize = (Component) field(window, "lblTeamSize");
+		check(commits.getY() == created.getY() && commits.getY() == teamSize.getY()
+				&& commits.getX() < created.getX() && created.getX() < teamSize.getX(),
+				"The first row must keep its three metric positions");
+		check(external.getWidth() >= external.getPreferredSize().width, "Overview labels must fit their columns");
 		for (String name : List.of("btnUniversity", "btnConfig", "btnRefresh", "lblStatus", "lblExternalRefs"))
 			checkInside((Component) field(window, name), content);
 		checkHeader(window);
-		for (String name : List.of("jTreeRepos", "jTableUserStats", "jTreeFileType")) {
+		for (String name : List.of("jTreeRepos", "jTableUserStats")) {
 			Component view = (Component) field(window, name);
 			checkInside(SwingUtilities.getAncestorOfClass(JScrollPane.class, view), content);
 		}
 		Component people = SwingUtilities.getAncestorOfClass(JScrollPane.class,
 				(Component) field(window, "jTableUserStats"));
-		Component fileTypes = SwingUtilities.getAncestorOfClass(JScrollPane.class,
-				(Component) field(window, "jTreeFileType"));
+		Component peoplePanel = people.getParent();
 		Component overview = SwingUtilities.getAncestorOfClass(JScrollPane.class, commits);
-		int height = people.getParent().getHeight();
+		check(((JScrollPane) overview).getViewport().getWidth() < 600, "Expected a compact overview viewport");
+		check(((JScrollPane) overview).getHorizontalScrollBar().isVisible(),
+				"Compact overview must scroll horizontally instead of changing column count");
+		int height = peoplePanel.getParent().getHeight();
 		check(Math.abs(overview.getHeight() - height * .3) < 2,
 				"Repository overview must receive 30 percent of the analysis area");
-		check(Math.abs(people.getHeight() - height * .5) < 2,
-				"People table must receive 50 percent of the analysis area");
-		check(Math.abs(fileTypes.getHeight() - height * .2) < 2,
-				"File types must receive 20 percent of the analysis area");
+		check(Math.abs(peoplePanel.getHeight() - height * .7) < 2,
+				"People panel must receive 70 percent of the analysis area");
+		checkInside((Component) field(window, "btnStructure"), content);
 	}
 
 	private static void checkHeader(MainWindow window) throws Exception {
@@ -144,6 +156,57 @@ public final class DownloadDialogDesktopCheck {
 		};
 	}
 
+	private static void checkStructureDialog(MainWindow owner) throws Exception {
+		var snapshot = new es.deusto.prog3.githubanalyzer.domain.RepositorySnapshot(1, SAVED, "saved",
+				1, 1, 1, true, "main", Map.of(), List.of(), List.of(
+						new es.deusto.prog3.githubanalyzer.domain.RepositorySnapshot.SourceFile("README.md", null),
+						new es.deusto.prog3.githubanalyzer.domain.RepositorySnapshot.SourceFile("src/App.java", "")));
+		new RawDataStore(Configurator.getInstance().getRawDataDirectory()).save(snapshot);
+		SwingUtilities.invokeAndWait(() -> {
+			AtomicReference<Throwable> problem = new AtomicReference<>();
+			java.util.concurrent.atomic.AtomicBoolean loaded = new java.util.concurrent.atomic.AtomicBoolean();
+			long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+			Timer inspect = new Timer(40, null);
+			inspect.addActionListener(event -> {
+				for (Window window : Window.getWindows()) {
+					if (!(window instanceof JDialog dialog) || !dialog.isShowing()
+							|| !dialog.getTitle().startsWith("Repository structure"))
+						continue;
+					try {
+						if (!dialog.getTitle().equals("Repository structure [main]")) {
+							check(System.nanoTime() < deadline, "Saved structure must load without network access");
+							return;
+						}
+						var tree = find(dialog, javax.swing.JTree.class);
+						check(tree.getCellRenderer() instanceof RepositoryStructureRenderer,
+								"Structure tree must use the generated file and folder icons");
+						check(tree.getRowHeight() >= RepositoryStructureRenderer.ICON_SIZE,
+								"Tree rows must fit the generated icons");
+						check(tree.getModel().getChildCount(tree.getModel().getRoot()) == 2,
+								"Structure must contain the saved root folder and file");
+						dialog.setSize(400, 300);
+						dialog.validate();
+						checkInside(find(dialog, JScrollPane.class), dialog.getContentPane());
+						loaded.set(true);
+					} catch (Throwable ex) {
+						problem.set(ex);
+					} finally {
+						if (loaded.get() || problem.get() != null) {
+							inspect.stop();
+							dialog.dispose();
+						}
+					}
+				}
+			});
+			inspect.start();
+			try { RepositoryStructureDialog.show(owner, SAVED); }
+			finally { inspect.stop(); }
+			if (problem.get() != null)
+				throw new AssertionError("Repository structure dialog failed", problem.get());
+			check(loaded.get(), "Structure dialog must show the saved default branch");
+		});
+	}
+
 	public static void main(String[] args) {
 		int result = 0;
 		try {
@@ -175,10 +238,16 @@ public final class DownloadDialogDesktopCheck {
 			SwingUtilities.invokeAndWait(() -> {
 				RepoStats saved = new RepoStats();
 				saved.setUrl(SAVED); saved.setName("saved"); saved.setAnalysisComplete(true);
+				saved.setDefaultBranch("trunk");
 				main.set(new MainWindow(List.of(saved)) {
 					@Override void exitApplication() { exits.incrementAndGet(); }
 				});
 				MainWindow window = main.get();
+				try {
+					var select = MainWindow.class.getDeclaredMethod("selectRepository", String.class);
+					select.setAccessible(true);
+					select.invoke(window, SAVED);
+				} catch (ReflectiveOperationException ex) { throw new AssertionError(ex); }
 				window.setSize(Math.min(760, window.getWidth()), Math.min(430, window.getHeight()));
 			});
 			// Flush the initial credential-free update check before configuring fixture access.
@@ -200,6 +269,7 @@ public final class DownloadDialogDesktopCheck {
 				try { checkCompactMainWindow(main.get()); }
 				catch (Exception error) { throw new AssertionError(error); }
 			});
+			checkStructureDialog(main.get());
 			Files.writeString(config, "github.user=fixture\ngithub.token=offline-fixture-only\n");
 			Configurator.getInstance().reload();
 			for (boolean cancelWithButton : new boolean[] { false, true }) {

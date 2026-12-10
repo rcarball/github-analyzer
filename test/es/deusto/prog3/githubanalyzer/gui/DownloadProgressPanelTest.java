@@ -1,4 +1,3 @@
-// IAG (herramientas: Codex (OpenAI))
 // AI-GENERATED TEST CASES
 package es.deusto.prog3.githubanalyzer.gui;
 

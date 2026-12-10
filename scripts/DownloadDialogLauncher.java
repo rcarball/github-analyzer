@@ -1,4 +1,3 @@
-// IAG (herramientas: Codex (OpenAI))
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

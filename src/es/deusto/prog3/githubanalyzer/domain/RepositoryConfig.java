@@ -1,4 +1,4 @@
-// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic), Codex (OpenAI))
+// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic))
 // SIN CAMBIOS
 
 /*
@@ -8,7 +8,7 @@
  * assistance from ChatGPT (OpenAI).
  *
  * From July to September 2026, the codebase was reviewed and audited using
- * Claude Code (Anthropic) and Codex (OpenAI).
+ * Claude Code (Anthropic).
  *
  * The resulting version was reviewed, tested, and refined to identify and
  * correct issues within the scope of the performed verification activities.

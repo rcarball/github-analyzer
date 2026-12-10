@@ -1,4 +1,4 @@
-// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic), Codex (OpenAI))
+// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic))
 // SIN CAMBIOS
 
 /*
@@ -8,7 +8,7 @@
  * assistance from ChatGPT (OpenAI).
  *
  * From July to September 2026, the codebase was reviewed and audited using
- * Claude Code (Anthropic) and Codex (OpenAI).
+ * Claude Code (Anthropic).
  *
  * The resulting version was reviewed, tested, and refined to identify and
  * correct issues within the scope of the performed verification activities.
@@ -53,6 +53,7 @@ class StatisticsCalculatorTest {
                 List.of(new RepositorySnapshot.SourceFile("src/Large.JAVA", multi),
                         new RepositorySnapshot.SourceFile("src/OneLine.java", single), new RepositorySnapshot.SourceFile("README.md", null)));
         RepoStats stats = StatisticsCalculator.calculate(raw, new RepositoryConfig(URL, "", null), new AuthorshipConfig(), id -> Role.MEMBER);
+        assertEquals("main", stats.getDefaultBranch());
         assertEquals(200_001, stats.getCodeLines()); assertEquals(200_001, stats.getExternalReferences());
         assertEquals(Map.of(".java", 2, ".md", 1), stats.getFileTypeMap());
         assertSame(multi, raw.sourceFiles().get(0).javaContent()); assertSame(single, raw.sourceFiles().get(1).javaContent());

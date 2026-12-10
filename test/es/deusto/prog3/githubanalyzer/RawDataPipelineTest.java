@@ -1,4 +1,4 @@
-// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic), Codex (OpenAI))
+// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic))
 // SIN CAMBIOS
 
 /*
@@ -8,7 +8,7 @@
  * assistance from ChatGPT (OpenAI).
  *
  * From July to September 2026, the codebase was reviewed and audited using
- * Claude Code (Anthropic) and Codex (OpenAI).
+ * Claude Code (Anthropic).
  *
  * The resulting version was reviewed, tested, and refined to identify and
  * correct issues within the scope of the performed verification activities.
@@ -940,7 +940,7 @@ class RawDataPipelineTest {
         assertEquals(0, updates.get(0).pendingCommits()); assertTrue(updates.get(0).headsChanged());
         assertEquals("main", store.load(URL).defaultBranch(), "The metadata check must not update the local checkpoint");
         RepoStats result = loader.refreshRepository(URL);
-        assertEquals("feature", store.load(URL).defaultBranch()); assertEquals(4, result.getCodeLines());
+        assertEquals("feature", store.load(URL).defaultBranch()); assertEquals("feature", result.getDefaultBranch()); assertEquals(4, result.getCodeLines());
         assertEquals(fileReads, remote.fileReads.values().stream().mapToInt(Integer::intValue).sum(), "Do not expand known commits for a metadata-only change");
         assertEquals(2, remote.sourceReads);
     }

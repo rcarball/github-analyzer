@@ -1,4 +1,4 @@
-// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic), Codex (OpenAI))
+// IAG (herramientas: ChatGPT (OpenAI), Claude Code (Anthropic))
 // SIN CAMBIOS
 
 /*
@@ -8,7 +8,7 @@
  * assistance from ChatGPT (OpenAI).
  *
  * From July to September 2026, the codebase was reviewed and audited using
- * Claude Code (Anthropic) and Codex (OpenAI).
+ * Claude Code (Anthropic).
  *
  * The resulting version was reviewed, tested, and refined to identify and
  * correct issues within the scope of the performed verification activities.
@@ -57,6 +57,7 @@ public final class StatisticsCalculator {
 		repo.setLastPushTime(source.lastPushTime());
 		repo.setDataCapturedAt(source.capturedAt());
 		repo.setBranches(source.branchHeads().size());
+		repo.setDefaultBranch(source.defaultBranch());
 		List<Commit> active = source.activeCommits();
 		repo.setCommits(active.size());
 		repo.setMergeCommits((int) active.stream().filter(Commit::isMerge).count());
