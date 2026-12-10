@@ -34,10 +34,16 @@ The upper-right toolbar uses icons without visible text. From left to right:
 | <img src="resources/images/download.png" width="32" height="32" alt="Refresh all from GitHub"> | Refresh all from GitHub | Check and download every configured repository. |
 | <img src="resources/images/user-settings.png" width="32" height="32" alt="Manage authorship"> | Manage authorship | Combine or separate downloaded author identities locally. |
 | <img src="resources/images/config.png" width="32" height="32" alt="Configuration"> | Configuration | Edit settings and the repository list. |
+| <img src="resources/images/help.png" width="32" height="32" alt="Help"> | Help (README on GitHub) | Open the README on GitHub in your browser. |
 
-These four icons and the university logo in the upper-left header are displayed
+These five icons and the university logo in the upper-left header are displayed
 at **32×32 px**. Hover over a control to see its tooltip. The university logo's
 tooltip is **Visit deusto.es**; clicking the bilingual university block opens its website.
+
+**Help** is the rightmost toolbar button. It opens the repository's
+[README on GitHub](https://github.com/rcarball/github-analyzer/blob/master/README.md)
+in your default browser, using GitHub's native Markdown rendering. This action
+needs an internet connection and does not require a GitHub token in the app.
 
 The **Repository overview** title stays short. The metrics identify their scope:
 
@@ -51,6 +57,8 @@ The **Repository overview** title stays short. The metrics identify their scope:
 
 The repository link displays **owner/repository**, using the owning GitHub profile
 or organization. Click it to open the repository or right-click to copy its URL.
+Only the repository name is blue, italic, underlined and clickable; the bullet
+keeps its normal appearance and is not part of the link.
 The overview always uses **three columns**, keeping each metric in the same
 position when switching repositories. Long repository links are shortened to fit;
 hover to see the full URL. Smaller windows can scroll horizontally and vertically
@@ -98,10 +106,9 @@ if original data cannot be read, the dialog asks for a new download. Close it wi
 See [collaborator integration](#collaborator-integration-how-it-works) for the
 step-by-step grouping workflow, its effect on metrics and how to reverse it.
 
-This checkout prepares **1.4.5**. Its [release notes](docs/releases/1.4.5.md)
-describe the offline repository structure browser, custom file and folder icons,
-actual default-branch labels and the stable three-column overview. Download
-published JARs and verification files from
+Version **1.4.6** adds browser-based README help, inline activity alerts and
+repository-link refinements. See the [release notes](docs/releases/1.4.6.md) for
+the changes and validation. Download published JARs and verification files from
 [GitHub Releases](https://github.com/rcarball/github-analyzer/releases).
 
 ---
@@ -192,9 +199,9 @@ both must appear in the test package.
 ### Option B — Runnable JAR (any OS)
 ```bash
 ./scripts/build-jar.sh          # Windows: scripts\build-jar.bat
-java -jar dist/github-analyzer-1.4.5.jar
+java -jar dist/github-analyzer-1.4.6.jar
 ```
-This builds a **self-contained** versioned JAR under `dist/` (currently `dist/github-analyzer-1.4.5.jar`): the application, the icons
+This builds a **self-contained** versioned JAR under `dist/` (currently `dist/github-analyzer-1.4.6.jar`): the application, the icons
 **and all third-party libraries are bundled inside** — no `lib/` folder is needed
 to run it. On first run, the app creates a `resources/` folder next to the JAR
 (`dist/resources/` when running the local build).
@@ -414,9 +421,9 @@ After merging the version change, tag the corresponding commit on `master`:
 ```bash
 git switch master
 git pull --ff-only origin master
-# Example for the next patch release, after updating metadata and notes to 1.4.5:
-git tag -a v1.4.5 -m "Release GitHub Analyzer 1.4.5"
-git push origin v1.4.5
+# Example for this release, after updating metadata and notes to 1.4.6:
+git tag -a v1.4.6 -m "Release GitHub Analyzer 1.4.6"
+git push origin v1.4.6
 ```
 
 The **Publish release** workflow checks that the tag matches `CITATION.cff` and
@@ -939,7 +946,7 @@ The GUI adds a quick interpretation per person based on two concepts:
 ## ContributionBadge (main level)
 
 Badges are the **main** interpretation result. They appear:
-- in the **username cell** (large marker),
+- in the **username cell**, before the name (large marker),
 - in the **long tooltip**,
 - and in the **status bar**.
 
@@ -997,6 +1004,10 @@ and labels remain available alongside color.
 ## AlertFlag (additional signals)
 
 Flags do not change the badge: they are **extra alerts** to inspect patterns.
+
+When active, the AI/paste-like icon appears **after the entity's name** in the
+main activity summary. The contribution icon stays before the name; the tooltip
+and status bar explain the alert.
 
 ### <img src="resources/images/ai.png" width="28" height="28" alt="AI/paste-like alert"> AI_PASTE — “AI/paste-like pattern”
 - **Triggers when**:
@@ -1134,6 +1145,7 @@ inside that attempt is not saved.
 
 ## 🧾 Credits
 - Existing metric and repository icons: *Pixel perfect* (Flaticon) — shown in the app footer.
+- Help toolbar icon (`help.png`): supplied for this project.
 - Content-tree icons (`repo-*.png`): generated with OpenAI's image tool using the
   supplied JAR icon as a style reference. See the [icon notices](docs/THIRD_PARTY_NOTICES.md#icons).
 - University logo: Universidad de Deusto / Deustuko Unibertsitatea — bundled for

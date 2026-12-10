@@ -82,7 +82,7 @@ public final class DownloadDialogDesktopCheck {
 		for (String name : List.of("jTreeRepos", "jTableUserStats"))
 			checkInside(SwingUtilities.getAncestorOfClass(JScrollPane.class,
 					(Component) field(window, name)), content);
-		for (String name : List.of("btnUniversity", "btnConfig", "btnAuthorship", "btnRefreshPending", "btnRefresh")) {
+		for (String name : List.of("btnUniversity", "btnConfig", "btnAuthorship", "btnRefreshPending", "btnRefresh", "btnHelp")) {
 			var button = (javax.swing.JButton) field(window, name);
 			checkInside(button, content);
 			check(button.getIcon() != null, "Toolbar action must have an icon: " + name);
